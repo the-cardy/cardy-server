@@ -1,0 +1,72 @@
+HELP.md
+.gradle
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### Java ###
+*.class
+*.log
+*.jar
+*.war
+!gradle/wrapper/gradle-wrapper.jar
+
+# JVM crash logs
+hs_err_pid*
+replay_pid*
+
+### Spring Boot 설정: 구조는 커밋, 시크릿만 제외 ###
+application-local.*
+application-secret.*
+application-*-secret.*
+
+### 환경변수 / Docker ###
+.env
+.env.*
+!.env.example
+!.env.*.example
+docker-compose.override.yml
+
+### 로컬 로그 출력 ###
+logs/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Kotlin ###
+.kotlin
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### Claude Code: 개인 PC 경로가 들어가는 로컬 설정 ###
+.claude/launch.json

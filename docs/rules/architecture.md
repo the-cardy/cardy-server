@@ -96,12 +96,17 @@ Service가 너무 커지면 Service를 나누지 않고, Service 아래에 구�
 
 ### domain
 
-| 두는 것 | 엔티티, 값 객체, enum |
+| 두는 것 | 엔티티, 값 객체, enum, 도메인별 에러 코드 |
 |---|---|
 
 - MUST: 엔티티 자신의 상태를 바꾸는 규칙과 검증은 엔티티 메서드로 작성
 - MUST: 여러 엔티티, Repository, Port를 묶는 흐름은 Service에 작성
+- MUST: 도메인별 에러 코드는 `domain`에 작성 (엔티티가 참조)
+- MUST: 에러 코드의 HTTP 상태는 `int`로 보유, 값은 `common`의 상수 사용
 - MUST NOT: 엔티티에서 Repository, Port, Service 참조
+- MUST NOT: `domain`에서 Spring 웹 타입 참조 (`org.springframework.http`, `org.springframework.web`)
+
+엔티티는 규칙을 어기면 `common`의 예외에 에러 코드를 담아 던진다. 예외를 응답으로 바꾸는 일은 `common`의 전역 핸들러가 맡는다.
 
 엔티티는 JPA 엔티티를 그대로 쓴다. 도메인 객체와 JPA 엔티티를 따로 두지 않는다.
 
@@ -164,7 +169,7 @@ JPA에 종속되는 것을 받아들이고 계층 수를 줄인 결정이다.
 - MUST NOT: `common` 하위 패키지 사이의 순환 참조
 - SHOULD: 기본은 package-private. 다른 패키지가 쓰는 타입만 public
 
-도메인별 에러 코드는 해당 도메인 패키지에 둔다. 공통 응답 형식과 예외 처리는 `common`에 둔다.
+도메인별 에러 코드는 해당 도메인의 `domain`에 둔다. 공통 응답 형식, 예외 클래스, HTTP 상태 상수, 전역 예외 핸들러는 `common`에 둔다.
 
 ## 도메인 간 참조
 

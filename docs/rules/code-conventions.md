@@ -21,6 +21,7 @@
 | 에러 코드 | `<도메인>ErrorCode`, 코드 문자열 `<DOMAIN>-NNN` |
 | 성공 코드 | `<도메인>SuccessCode`. 도메인 의미가 없으면 `CommonSuccessCode` |
 | 응답 형식 | 성공은 `SuccessResponse`, 실패는 전역 핸들러가 `ErrorResponse`로 응답 |
+| API 문서화 | 문서화 인터페이스 `<대상>ApiDocs`에 작성. Controller가 구현 |
 | 들여쓰기, 줄 길이 | 스페이스 4칸, 120자 |
 | import | 와일드카드 금지 |
 | 의존성 주입 | 생성자 주입, `private final` |
@@ -50,6 +51,7 @@
 | 응답 DTO | `<대상>Response` | `MyCardResponse` |
 | 도메인별 에러 코드 | `<도메인>ErrorCode` | `MyCardErrorCode` |
 | 도메인별 성공 코드 | `<도메인>SuccessCode` | `MyCardSuccessCode` |
+| 문서화 인터페이스 | `<대상>ApiDocs` | `MyCardApiDocs` |
 
 - MUST NOT: 응답 DTO에 `~View`, `~Dto` 접미사
 - Service, Command, Result, Port, Adapter의 이름은 [architecture.md](architecture.md)를 따름
@@ -121,8 +123,33 @@ IntelliJ의 기본값은 같은 패키지의 import가 5개 이상(static은 3�
 | 실패 | `success`, `code`, `message`, `data`, `timestamp`, `path`, `errors` |
 
 - `data`는 값이 없어도 항상 포함 (`null`)
-- `errors`는 요청 본문 검증 실패일 때만 포함. 항목은 `field`, `rejectedValue`, `reason`
+- `errors`는 요청 검증 실패일 때만 포함. 항목은 `field`, `rejectedValue`, `reason`
+- `field`는 요청 본문이면 필드 이름, 경로 변수·쿼리 파라미터면 메서드 파라미터 이름
+- MUST: 경로 변수·쿼리 파라미터의 메서드 파라미터 이름은 요청에 쓰는 이름과 동일하게 작성
 - 토큰, 비밀번호처럼 민감한 필드는 `rejectedValue`를 응답하지 않음
+
+### 문서화
+
+API 문서는 springdoc으로 생성한다. 문서 주소는 `/swagger-ui/index.html`, `/v3/api-docs`.
+
+- MUST: 문서화 어노테이션은 문서화 인터페이스 `<대상>ApiDocs`에 작성하고 Controller가 구현
+- MUST: 문서화 인터페이스는 Controller와 같은 `api` 패키지에 작성
+- MUST: 메서드 파라미터의 검증 어노테이션(`@Valid`, `@Positive`, `@Min` 등)은 문서화 인터페이스에 작성
+- MUST: 성공 응답은 `@ApiSuccess`, 실패 응답은 `@ApiException`으로 선언. API가 응답할 수 있는 에러 코드를 모두 나열
+- MUST: API마다 `@Operation(summary = ...)` 작성, 인터페이스에 `@Tag(name = ...)` 작성
+- MUST NOT: Controller에 문서화 어노테이션, 메서드 파라미터 검증 어노테이션 작성
+- MUST NOT: `@ApiResponse`로 응답 예시를 직접 작성
+
+| 두는 곳 | 어노테이션 |
+|---|---|
+| 문서화 인터페이스 | `@Tag`, `@Operation`, `@ApiSuccess`, `@ApiException`, 메서드 파라미터 검증 |
+| Controller | 경로(`@GetMapping` 등), 바인딩(`@PathVariable`, `@RequestBody`, `@RequestParam`), `@ResponseStatus` |
+
+- 검증 어노테이션을 Controller에만 작성하면 해당 API의 모든 요청이 500으로 응답 (구현 메서드는 인터페이스에 없는 파라미터 제약을 추가할 수 없음)
+- `@ApiSuccess`, `@ApiException`의 `codes`에 없는 상수 이름을 쓰면 문서 생성 실패
+- 요청 DTO 필드의 검증 어노테이션은 요청 DTO에 그대로 작성
+
+운영(`prod`)에서는 문서를 노출하지 않는다. 차단 설정은 프로필 파일을 만드는 작업에서 추가한다.
 
 ### action 서브리소스
 
@@ -374,6 +401,37 @@ public SuccessResponse<MyCardResponse> register(Long memberId, @Valid @RequestBo
 }
 ```
 
+### 문서화 인터페이스
+
+```java
+@Tag(name = "내 카드")
+public interface MyCardApiDocs {
+
+    @Operation(summary = "내 카드 조회")
+    @ApiSuccess(value = CommonSuccessCode.class, codes = "OK")
+    @ApiException(value = MyCardErrorCode.class, codes = "NOT_FOUND")
+    @ApiException(value = CommonErrorCode.class, codes = "INVALID_INPUT")
+    SuccessResponse<MyCardResponse> getCard(@Positive Long cardId);
+}
+```
+
+```java
+@RestController
+@RequestMapping("/api/v1/cards")
+@RequiredArgsConstructor
+public class MyCardController implements MyCardApiDocs {
+
+    private final MyCardService myCardService;
+
+    @Override
+    @GetMapping("/{cardId}")
+    public SuccessResponse<MyCardResponse> getCard(@PathVariable Long cardId) {
+        MyCardResult result = myCardService.getCard(cardId);
+        return SuccessResponse.of(CommonSuccessCode.OK, MyCardResponse.from(result));
+    }
+}
+```
+
 ### 동적 값을 담은 예외
 
 ```java
@@ -416,6 +474,7 @@ private boolean isDiscountTarget(Order order, Member member) {
 - [ ] 비즈니스 규칙 위반을 `BusinessException`과 에러 코드로 던짐
 - [ ] 에러 코드가 `HttpStatus` 타입을 쓰지 않음
 - [ ] Controller가 `SuccessResponse`를 반환함
+- [ ] 문서화 어노테이션과 메서드 파라미터 검증 어노테이션이 문서화 인터페이스에 있음
 - [ ] 주석 처리한 코드가 없음
 - [ ] `@Data`, `@Setter`를 쓰지 않음
 - [ ] `./gradlew build`가 통과함

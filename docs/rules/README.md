@@ -23,6 +23,7 @@
 - "이름 어떻게 짓지" → [code-conventions.md](code-conventions.md#네이밍)
 - "엔티티에 로직을 어떻게 넣지" → [code-conventions.md](code-conventions.md#도메인-모델)
 - "예외는 어떻게 던지지", "에러 코드 어떻게 만들지" → [code-conventions.md](code-conventions.md#예외)
+- "Swagger 문서는 어디에 쓰지", "검증 어노테이션은 어디에 붙이지" → [code-conventions.md](code-conventions.md#문서화)
 - "이 값 커밋해도 되나" → [configuration.md](configuration.md#민감한-값)
 - "환경변수 이름 어떻게 짓지" → [configuration.md](configuration.md#환경변수)
 - "설정 값은 어떻게 받지" → [configuration.md](configuration.md#바인딩)

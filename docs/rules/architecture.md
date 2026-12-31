@@ -72,7 +72,7 @@ api ──▶ application ──▶ domain
 
 ### api
 
-| 두는 것 | Controller, 요청 DTO(`~Request`), 응답 DTO(`~Response`) |
+| 두는 것 | Controller, 문서화 인터페이스(`~ApiDocs`), 요청 DTO(`~Request`), 응답 DTO(`~Response`) |
 |---|---|
 
 - MUST: HTTP 입출력만 담당 (요청 검증, 타입 변환, Service 호출, 응답 생성)
@@ -178,6 +178,8 @@ JPA에 종속되는 것을 받아들이고 계층 수를 줄인 결정이다.
 | `common.code` | 응답 코드 계약(`BaseCode`, `ErrorCode`, `SuccessCode`), 공통 코드, HTTP 상태 상수 | 없음 |
 | `common.response` | 응답 형식 (`SuccessResponse`, `ErrorResponse`) | `common.code` |
 | `common.exception` | `BusinessException`, 전역 예외 핸들러 | `common.code`, `common.response` |
+| `common.swagger` | API 문서화 어노테이션(`@ApiSuccess`, `@ApiException`)과 문서 커스터마이저 | `common.code`, `common.response` |
+| `common.config` | 설정 클래스 (`SwaggerConfig`) | `common`의 다른 하위 패키지 |
 
 - MUST: `domain`은 `common.code`와 `common.exception.BusinessException`만 참조
 - MUST NOT: `common.code`에서 Spring 웹 타입 참조

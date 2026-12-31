@@ -19,6 +19,8 @@
 | 상수 | UPPER_SNAKE_CASE |
 | 요청·응답 DTO | `<동작><대상>Request`, `<대상>Response`, record |
 | 에러 코드 | `<도메인>ErrorCode`, 코드 문자열 `<DOMAIN>-NNN` |
+| 성공 코드 | `<도메인>SuccessCode`. 도메인 의미가 없으면 `CommonSuccessCode` |
+| 응답 형식 | 성공은 `SuccessResponse`, 실패는 전역 핸들러가 `ErrorResponse`로 응답 |
 | 들여쓰기, 줄 길이 | 스페이스 4칸, 120자 |
 | import | 와일드카드 금지 |
 | 의존성 주입 | 생성자 주입, `private final` |
@@ -47,6 +49,7 @@
 | 요청 DTO | `<동작><대상>Request` | `RegisterCardRequest` |
 | 응답 DTO | `<대상>Response` | `MyCardResponse` |
 | 도메인별 에러 코드 | `<도메인>ErrorCode` | `MyCardErrorCode` |
+| 도메인별 성공 코드 | `<도메인>SuccessCode` | `MyCardSuccessCode` |
 
 - MUST NOT: 응답 DTO에 `~View`, `~Dto` 접미사
 - Service, Command, Result, Port, Adapter의 이름은 [architecture.md](architecture.md)를 따름
@@ -105,6 +108,22 @@ IntelliJ의 기본값은 같은 패키지의 import가 5개 이상(static은 3�
 - MUST NOT: URL에 동사
 - MUST NOT: 엔티티를 응답으로 반환
 
+### 응답 형식
+
+- MUST: Controller는 `SuccessResponse.of(성공 코드, 응답 DTO)`를 반환
+- MUST: 응답 본문이 없으면 `SuccessResponse.of(성공 코드)` 반환
+- MUST: HTTP 상태가 200이 아니면 Controller 메서드에 `@ResponseStatus` 선언 (성공 코드의 상태는 응답에 자동으로 적용되지 않음)
+- MUST NOT: Controller에서 `ErrorResponse` 생성
+
+| 응답 | 필드 |
+|---|---|
+| 성공 | `success`, `code`, `message`, `data` |
+| 실패 | `success`, `code`, `message`, `data`, `timestamp`, `path`, `errors` |
+
+- `data`는 값이 없어도 항상 포함 (`null`)
+- `errors`는 요청 본문 검증 실패일 때만 포함. 항목은 `field`, `rejectedValue`, `reason`
+- 토큰, 비밀번호처럼 민감한 필드는 `rejectedValue`를 응답하지 않음
+
 ### action 서브리소스
 
 URL에 동사를 쓰지 않는 규칙의 예외다.
@@ -155,12 +174,22 @@ Rich Domain Model을 적용한다. 엔티티와 값 객체가 데이터와 그 �
 
 - MUST: 코드 문자열은 `<DOMAIN>-NNN` (`MYCARD-001`). 번호는 HTTP 상태와 무관한 순번
 - MUST: 필드는 HTTP 상태(`int`), 코드, 메시지, 로그 레벨
-- MUST: HTTP 상태 값은 `common`의 `ErrorStatus` 상수 사용
+- MUST: HTTP 상태 값은 `common`의 `HttpStatusCode` 상수 사용
+- MUST: 로그 레벨 타입은 `org.slf4j.event.Level`
 - MUST NOT: 배포한 코드 문자열 변경 (클라이언트가 코드로 분기함)
 - MUST NOT: 에러 코드에서 Spring의 `HttpStatus` 타입 사용
 - 공통 코드만 번호를 상태에 맞춤 (`COMMON-400`, `COMMON-404`, `COMMON-500`)
 
 에러 코드의 패키지 위치는 [architecture.md](architecture.md#domain)를 따른다.
+
+### 성공 코드
+
+- MUST: 성공 코드는 enum으로 작성하고 공통 `SuccessCode` 인터페이스를 구현
+- MUST: 필드는 HTTP 상태(`int`), 코드, 메시지
+- MUST: 코드 문자열은 에러 코드와 같은 `<DOMAIN>-NNN` 형식. 한 도메인 안에서 에러 코드와 번호가 겹치지 않게 부여
+- SHOULD: 도메인 고유의 의미가 없는 성공은 `CommonSuccessCode.OK`, `CommonSuccessCode.CREATED` 사용
+
+성공 코드의 패키지 위치는 미정이다. 첫 도메인 성공 코드를 만들 때 정한다.
 
 ### 로그 레벨
 
@@ -311,18 +340,37 @@ public class MyCard {
 ### 에러 코드
 
 ```java
+@Getter
+@RequiredArgsConstructor
 public enum MyCardErrorCode implements ErrorCode {
-    NOT_FOUND       (ErrorStatus.NOT_FOUND, "MYCARD-001", "카드를 찾을 수 없습니다", LogLevel.INFO),
-    ALREADY_INACTIVE(ErrorStatus.CONFLICT,  "MYCARD-002", "이미 비활성화된 카드입니다", LogLevel.INFO);
+
+    NOT_FOUND(HttpStatusCode.NOT_FOUND, "MYCARD-001", "카드를 찾을 수 없습니다", Level.INFO),
+    ALREADY_INACTIVE(HttpStatusCode.CONFLICT, "MYCARD-002", "이미 비활성화된 카드입니다", Level.INFO);
+
+    private final int status;
+    private final String code;
+    private final String message;
+    private final Level logLevel;
 }
 ```
 
 ```java
-// common
-public final class ErrorStatus {
-    public static final int BAD_REQUEST = 400;
+// cardy.common.code
+public final class HttpStatusCode {
+    public static final int OK = 200;
     public static final int NOT_FOUND = 404;
     public static final int CONFLICT = 409;
+}
+```
+
+### 성공 응답
+
+```java
+@PostMapping
+@ResponseStatus(HttpStatus.CREATED)
+public SuccessResponse<MyCardResponse> register(Long memberId, @Valid @RequestBody RegisterCardRequest request) {
+    MyCardResult result = myCardService.register(request.toCommand(memberId));
+    return SuccessResponse.of(CommonSuccessCode.CREATED, MyCardResponse.from(result));
 }
 ```
 
@@ -367,6 +415,7 @@ private boolean isDiscountTarget(Order order, Member member) {
 - [ ] 엔티티에 setter가 없고 상태 변경이 엔티티 메서드에 있음
 - [ ] 비즈니스 규칙 위반을 `BusinessException`과 에러 코드로 던짐
 - [ ] 에러 코드가 `HttpStatus` 타입을 쓰지 않음
+- [ ] Controller가 `SuccessResponse`를 반환함
 - [ ] 주석 처리한 코드가 없음
 - [ ] `@Data`, `@Setter`를 쓰지 않음
 - [ ] `./gradlew build`가 통과함

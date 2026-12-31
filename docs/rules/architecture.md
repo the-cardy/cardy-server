@@ -171,6 +171,17 @@ JPA에 종속되는 것을 받아들이고 계층 수를 줄인 결정이다.
 
 도메인별 에러 코드는 해당 도메인의 `domain`에 둔다. 공통 응답 형식, 예외 클래스, HTTP 상태 상수, 전역 예외 핸들러는 `common`에 둔다.
 
+### 하위 패키지
+
+| 패키지 | 두는 것 | 참조 가능 |
+|---|---|---|
+| `common.code` | 응답 코드 계약(`BaseCode`, `ErrorCode`, `SuccessCode`), 공통 코드, HTTP 상태 상수 | 없음 |
+| `common.response` | 응답 형식 (`SuccessResponse`, `ErrorResponse`) | `common.code` |
+| `common.exception` | `BusinessException`, 전역 예외 핸들러 | `common.code`, `common.response` |
+
+- MUST: `domain`은 `common.code`와 `common.exception.BusinessException`만 참조
+- MUST NOT: `common.code`에서 Spring 웹 타입 참조
+
 ## 도메인 간 참조
 
 도메인 사이의 호출 방식(공개 API, 이벤트)과 공개 범위는 도메인 설계 이후에 정한다. 그 전까지 다른 도메인의 클래스를 참조해야 하면 사용자에게 확인하고 진행한다.

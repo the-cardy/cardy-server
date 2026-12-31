@@ -7,7 +7,7 @@
 | 문서 | 내용 | 언제 참조하는가 |
 |---|---|---|
 | [git.md](git.md) | 브랜치, 커밋 메시지, PR | 브랜치를 만들 때, 커밋할 때, PR을 올릴 때 |
-| architecture.md (작성 예정) | 계층 구조, 패키지, 의존 방향 | 클래스·패키지를 새로 만들 때, 계층 사이 호출을 추가할 때 |
+| [architecture.md](architecture.md) | 계층 구조, 패키지, 의존 방향, Port·Adapter | 클래스·패키지를 새로 만들 때, 계층 사이 호출을 추가할 때 |
 | code-conventions.md (작성 예정) | 네이밍, 코드 스타일, 주석 | 코드를 쓰거나 리뷰할 때 |
 | configuration.md (작성 예정) | 설정 값, 프로필, 시크릿 | 설정 값·환경변수를 추가할 때, 프로필 파일을 고칠 때 |
 
@@ -18,6 +18,10 @@
 - "브랜치 이름 어떻게 짓지" → [git.md](git.md#브랜치)
 - "커밋 메시지 어떻게 쓰지" → [git.md](git.md#커밋)
 - "PR 제목·본문 어떻게 쓰지", "병합은 어떻게 하지" → [git.md](git.md#pr)
+- "이 클래스 어느 패키지에 두지" → [architecture.md](architecture.md#계층별-책임)
+- "이 계층에서 저 계층을 참조해도 되나" → [architecture.md](architecture.md#의존-방향)
+- "Service가 무엇을 받고 무엇을 반환하지" → [architecture.md](architecture.md#service의-입력)
+- "외부 API 연동은 어디에 두지" → [architecture.md](architecture.md#port와-adapter)
 
 ## 작업 종류별로 읽을 문서
 

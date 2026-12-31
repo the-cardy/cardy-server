@@ -24,7 +24,7 @@
 | 의존성 주입 | 생성자 주입, `private final` |
 | 도메인 모델 | Rich Domain Model. setter 금지 |
 | 예외 | `BusinessException` + 에러 코드 |
-| Lombok | 도입 여부 미정. 정해지기 전까지 사용하지 않음 |
+| Lombok | 사용. `@Data`, `@Setter` 금지 |
 
 ## 네이밍
 
@@ -94,6 +94,7 @@ IntelliJ의 기본값은 같은 패키지의 import가 5개 이상(static은 3�
 - MUST: 주입받는 필드는 `private final`
 - MUST NOT: 필드 주입 (`@Autowired` 필드)
 - SHOULD: 생성자가 하나면 `@Autowired` 생략
+- 생성자는 직접 작성하거나 `@RequiredArgsConstructor` 사용
 
 ## API
 
@@ -191,13 +192,45 @@ Rich Domain Model을 적용한다. 엔티티와 값 객체가 데이터와 그 �
 
 ## 로깅
 
-에러 코드의 로그 레벨 기준은 위 [로그 레벨](#로그-레벨)을 따른다. 로거 선언 방식과 메시지 형식은 미정이다. 정해지기 전까지 로그를 추가해야 하면 사용자에게 확인하고 진행한다.
+에러 코드의 로그 레벨 기준은 위 [로그 레벨](#로그-레벨)을 따른다. 메시지 형식은 미정이다. 정해지기 전까지 로그를 추가해야 하면 사용자에게 확인하고 진행한다.
 
+- MUST: 로거는 `@Slf4j`로 선언
 - MUST NOT: 로그에 민감 정보 (토큰, 비밀번호, 카드 번호)
 
 ## Lombok
 
-도입 여부는 미정이다. 의존성이 없으므로 정해지기 전까지 사용하지 않는다.
+반복되는 코드를 줄이는 용도로 사용한다. 객체의 상태를 밖에서 바꿀 수 있게 만드는 어노테이션은 쓰지 않는다.
+
+| 어노테이션 | 사용처 |
+|---|---|
+| `@Getter` | 엔티티, 값 객체, 에러 코드 enum |
+| `@NoArgsConstructor(access = AccessLevel.PROTECTED)` | JPA 엔티티, `@Embeddable` 값 객체 |
+| `@RequiredArgsConstructor` | 생성자 주입을 받는 클래스, 필드를 가진 enum |
+| `@Slf4j` | 로그를 남기는 클래스 |
+
+- MUST NOT: `@Data`
+- MUST NOT: `@Setter` (도메인 모델은 setter 금지. 상태 변경은 의도가 드러나는 메서드로)
+- MUST NOT: 엔티티에 `@ToString`, `@EqualsAndHashCode` (연관관계를 따라가 지연 로딩과 순환 참조를 일으킴)
+- MUST NOT: 엔티티의 `@NoArgsConstructor`를 `public`으로 열어 둠
+- SHOULD NOT: 표에 없는 어노테이션. 필요하면 사용자에게 확인하고 표에 추가
+- DTO, Command, Result는 record로 작성하므로 Lombok을 쓰지 않음
+
+```java
+@Getter
+@Entity
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Card {
+    ...
+}
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class CardService {
+
+    private final CardRepository cardRepository;
+}
+```
 
 ## 주석
 
@@ -335,5 +368,5 @@ private boolean isDiscountTarget(Order order, Member member) {
 - [ ] 비즈니스 규칙 위반을 `BusinessException`과 에러 코드로 던짐
 - [ ] 에러 코드가 `HttpStatus` 타입을 쓰지 않음
 - [ ] 주석 처리한 코드가 없음
-- [ ] Lombok을 쓰지 않음
+- [ ] `@Data`, `@Setter`를 쓰지 않음
 - [ ] `./gradlew build`가 통과함

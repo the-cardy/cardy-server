@@ -8,12 +8,15 @@ import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.event.Level;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -47,10 +50,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleValidationException(
             MethodArgumentNotValidException e, HttpServletRequest request) {
         List<ErrorResponse.FieldError> errors = e.getBindingResult().getFieldErrors().stream()
-                .map(fieldError -> new ErrorResponse.FieldError(
-                        fieldError.getField(),
-                        safeRejectedValue(fieldError),
-                        fieldError.getDefaultMessage()))
+                .map(this::toFieldError)
                 .toList();
         return ResponseEntity.status(CommonErrorCode.INVALID_INPUT.getStatus())
                 .body(ErrorResponse.ofFieldErrors(CommonErrorCode.INVALID_INPUT, request.getRequestURI(), errors));
@@ -77,11 +77,24 @@ public class GlobalExceptionHandler {
         return respond(CommonErrorCode.INVALID_INPUT, request);
     }
 
-    // @RequestParam, @PathVariable에 직접 선언한 제약 위반
+    // 메서드 파라미터에 제약을 선언한 Controller 메서드의 검증 실패.
+    // 같은 메서드의 @Valid 요청 본문 검증 실패도 MethodArgumentNotValidException이 아니라 이 예외로 온다
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<ErrorResponse> handleHandlerMethodValidation(
             HandlerMethodValidationException e, HttpServletRequest request) {
-        return respond(CommonErrorCode.INVALID_INPUT, request);
+        if (e.isForReturnValue()) {
+            // 반환값 검증 실패는 요청이 아니라 서버의 잘못이다
+            logError(CommonErrorCode.INTERNAL, e);
+            return respond(CommonErrorCode.INTERNAL, request);
+        }
+        List<ErrorResponse.FieldError> errors = e.getParameterValidationResults().stream()
+                .flatMap(this::toFieldErrors)
+                .toList();
+        if (errors.isEmpty()) {
+            return respond(CommonErrorCode.INVALID_INPUT, request);
+        }
+        return ResponseEntity.status(CommonErrorCode.INVALID_INPUT.getStatus())
+                .body(ErrorResponse.ofFieldErrors(CommonErrorCode.INVALID_INPUT, request.getRequestURI(), errors));
     }
 
     // @Validated 기반 메서드 파라미터 제약 위반
@@ -129,14 +142,35 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.of(code, request.getRequestURI()));
     }
 
+    // @Valid 객체는 필드별 오류로, @PathVariable·@RequestParam 등은 파라미터 이름을 field로 하는 오류로 바꾼다
+    private Stream<ErrorResponse.FieldError> toFieldErrors(ParameterValidationResult result) {
+        if (result instanceof ParameterErrors parameterErrors) {
+            return parameterErrors.getFieldErrors().stream().map(this::toFieldError);
+        }
+        String name = result.getMethodParameter().getParameterName();
+        return result.getResolvableErrors().stream()
+                .map(error -> new ErrorResponse.FieldError(
+                        name, safeRejectedValue(name, result.getArgument()), error.getDefaultMessage()));
+    }
+
+    private ErrorResponse.FieldError toFieldError(FieldError error) {
+        return new ErrorResponse.FieldError(
+                error.getField(),
+                safeRejectedValue(error.getField(), error.getRejectedValue()),
+                error.getDefaultMessage());
+    }
+
     /**
      * 검증에 실패한 값을 응답에 그대로 돌려주면 안 되는 필드는 값을 지운다.
      */
-    private Object safeRejectedValue(FieldError error) {
-        String field = error.getField().toLowerCase(Locale.ROOT);
+    private Object safeRejectedValue(String name, Object rejectedValue) {
+        if (name == null) {
+            return null;
+        }
+        String field = name.toLowerCase(Locale.ROOT);
         boolean sensitive = field.endsWith("code")
                 || SENSITIVE_FIELD_KEYWORDS.stream().anyMatch(field::contains);
-        return sensitive ? null : error.getRejectedValue();
+        return sensitive ? null : rejectedValue;
     }
 
     private void logError(ErrorCode code, Exception exception) {

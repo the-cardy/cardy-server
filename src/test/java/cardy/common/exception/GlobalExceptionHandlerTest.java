@@ -16,6 +16,7 @@ import cardy.common.code.HttpStatusCode;
 import cardy.common.response.SuccessResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +28,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -64,6 +66,19 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.errors.length()").value(2))
                 .andExpect(jsonPath("$.errors[?(@.field == 'name')].rejectedValue").value(""))
                 .andExpect(jsonPath("$.errors[?(@.field == 'password')].rejectedValue").value(contains(nullValue())));
+    }
+
+    @Test
+    @DisplayName("파라미터 제약이 함께 있는 메서드도 검증 실패를 필드 오류로 응답한다")
+    void validationFailureWithParameterConstraint() throws Exception {
+        mockMvc.perform(post("/samples/{id}", -1)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"\",\"password\":\"pw\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON-400"))
+                .andExpect(jsonPath("$.errors.length()").value(2))
+                .andExpect(jsonPath("$.errors[?(@.field == 'id')].rejectedValue").value(-1))
+                .andExpect(jsonPath("$.errors[?(@.field == 'name')].reason").exists());
     }
 
     @Test
@@ -121,6 +136,11 @@ class GlobalExceptionHandlerTest {
 
         @GetMapping
         SuccessResponse<Void> get() {
+            return SuccessResponse.of(CommonSuccessCode.OK);
+        }
+
+        @PostMapping("/{id}")
+        SuccessResponse<Void> update(@Positive @PathVariable Long id, @Valid @RequestBody SampleRequest request) {
             return SuccessResponse.of(CommonSuccessCode.OK);
         }
 

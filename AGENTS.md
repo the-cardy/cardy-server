@@ -39,7 +39,6 @@ cardy-server에서 작업하는 AI 에이전트의 진입 문서.
 |---|---|
 | 문서 폴더 구조와 폴더별 용도 | [docs/README.md](docs/README.md) |
 | 작업 종류별로 읽을 규칙 문서 | [docs/rules/README.md](docs/rules/README.md) |
-| 문서·주석 작성 규칙 | [docs/rules/documentation.md](docs/rules/documentation.md) |
 | 설계 결정 기록과 템플릿 | [docs/adr/](docs/adr/) |
 
 ## 이 문서에 넣지 않는 것

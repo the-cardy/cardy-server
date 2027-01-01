@@ -19,14 +19,16 @@ description: cardy-server에서 리니어 이슈 하나의 작업을 시작할 �
    - `git branch --show-current`
    - `git fetch origin`
 3. 리니어에서 이슈 조회
-   - 제목, 상태, 작업 내용, 완료 기준, 선행 조건 확인
+   - 제목, 상태, 라벨, 작업 내용, 완료 기준, 선행 조건 확인
    - 이슈를 찾지 못하면 멈추고 보고. 이슈를 새로 만들지 않음
    - 선행 조건 이슈가 끝나지 않았으면 사용자에게 알리고 진행 여부 확인
    - 상태가 Done 또는 Canceled이면 멈추고 보고
 4. 이슈 상태를 In Progress로 변경
    - 이미 In Progress나 In Review이면 그대로 둠
 5. 브랜치 준비
-   - 이름과 type은 `docs/rules/git.md`를 따름. type은 이슈 제목의 `[유형]`에서 정함
+   - 이름과 type은 `docs/rules/git.md`를 따름
+   - type은 이슈의 유형 라벨(`Dev Labels`)에서 정함. 이슈 제목의 `[Server]`는 파트 표시라 type이 아님
+   - 유형 라벨이 없으면 작업 내용으로 type을 정하고, 시작 보고에 그 근거를 적음
    - `origin/develop`에서 생성 (`hotfix`만 `origin/main`)
    - 이미 그 이슈의 브랜치 위에 있으면 그대로 사용
    - 그 이슈의 브랜치가 이미 병합됐으면 새 브랜치를 만듦

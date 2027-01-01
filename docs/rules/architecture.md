@@ -190,15 +190,24 @@ JPA에 종속되는 것을 받아들이고 계층 수를 줄인 결정이다.
 
 ## 검증
 
-ArchUnit 테스트로 아래 두 가지를 검사한다. 나머지 규칙은 리뷰로 확인한다.
+ArchUnit 테스트(`src/test/java/cardy/ArchitectureTest.java`)로 아래 세 가지를 검사한다. 나머지 규칙은 리뷰로 확인한다.
 
 | 검사 | 내용 |
 |---|---|
 | 참조 방향 | `api → application → domain`, `infra`는 안쪽만 참조 |
-| 외부 연동 격리 | Controller와 Service가 Adapter, 외부 SDK, 외부 연동용 DTO를 참조하지 않음 |
+| 외부 연동 격리 | `api`와 `application`이 `infra`(Adapter, 외부 연동용 DTO)와 외부 SDK를 참조하지 않음 |
+| 도메인 순수성 | `domain`이 Spring 웹 타입(`org.springframework.http`, `org.springframework.web`)을 참조하지 않음 |
 
+- MUST: 외부 SDK 의존성을 추가하면 그 패키지를 `ArchitectureTest`의 `EXTERNAL_SDK_PACKAGES`에 추가
 - MUST: ArchUnit 테스트는 `./gradlew build`에 포함
 - MUST NOT: 규칙을 통과시키려고 ArchUnit 테스트를 삭제하거나 예외 추가
+
+ArchUnit이 검출하지 못해 리뷰로 확인하는 경우:
+
+- 네 계층 패키지(`cardy.<도메인>.{api,application,domain,infra}`) 밖에 둔 클래스
+- 다른 계층의 상수(`static final` 기본 타입·문자열)만 참조하는 코드 (컴파일 시 값이 복사되어 참조가 남지 않음)
+- 타입 변환(캐스트)에만 쓰는 참조
+- `EXTERNAL_SDK_PACKAGES`에 등록하지 않은 외부 SDK
 
 ## 예시
 
